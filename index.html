@@ -1,0 +1,586 @@
+﻿<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Odoo Work Planner</title>
+<style>
+:root { color-scheme:light; --ink:#21332d; --muted:#52665e; --green:#175e48; --line:#d6dfd7; --paper:#fff; font:15px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--ink); background:#f3f5ef }
+* { box-sizing:border-box }
+body { margin:0 }
+header { background:#173f34; color:white }
+.bar,main { max-width:1512px; margin:auto; padding:16px clamp(14px,3vw,48px) }
+.bar,.row,.month-nav,.metrics,.actions { display:flex; align-items:center; gap:12px }
+.bar,.spread { justify-content:space-between }
+.brand { display:flex; align-items:center; gap:13px }
+.logo { display:grid; grid-template-columns:repeat(2,7px); gap:3px; padding:8px; border:1px solid #8cc9a5; border-radius:9px; transform:rotate(-4deg) }
+.logo i { width:7px; height:7px; background:#bdeacb; border-radius:2px }
+.logo i:last-child { background:#639e84 }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:1.27rem; letter-spacing:-.03em }
+h2 { font-size:clamp(1.6rem,2.5vw,2.3rem); line-height:1.15; letter-spacing:-.045em }
+h3 { font-size:1.08rem }
+.profile { color:#c6ddd1; font-size:.85rem; overflow-wrap:anywhere }
+button,input,select,textarea { font:inherit; color:inherit }
+button,select,input[type=file],input[type=month] { cursor:pointer }
+button { border:1px solid var(--line); background:white; border-radius:7px; padding:8px 13px; font-weight:600 }
+button:hover:enabled { border-color:#708e7d; background:#eef5ef }
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:3px solid #3c88a7; outline-offset:2px }
+button:disabled { opacity:.5; cursor:default }
+button.primary { color:white; background:var(--green); border-color:var(--green) }
+button.primary:hover:enabled { background:#104534 }
+header button { background:transparent; color:white; border-color:#719185 }
+header button:hover:enabled { background:#285443 }
+main { padding-top:23px; padding-bottom:32px }
+.small,small { font-size:.84rem; color:var(--muted) }
+.notice,.warning { padding:10px 14px; background:#fff3d9; color:#69421a; border-radius:7px; margin-bottom:13px }
+.notice .row { flex-wrap:wrap }
+.month-nav { gap:5px }
+.month-nav button,.picker { width:37px; height:35px; display:grid; place-items:center; background:white; border:1px solid var(--line); border-radius:6px; position:relative }
+.month-nav button { font-size:1.4rem; line-height:1; padding:0 }
+.picker input { position:absolute; inset:0; width:100%; height:100%; opacity:0 }
+.picker:focus-within { outline:3px solid #3c88a7 }
+.picker input::-webkit-calendar-picker-indicator { cursor:pointer; position:absolute; inset:0; width:100%; height:100% }
+.metrics { gap:0; margin:16px 0; border:1px solid var(--line); border-radius:11px; background:white; overflow:hidden }
+.metric { flex:1; padding:12px clamp(10px,2vw,25px); min-width:0 }
+.metric + .metric { border-left:1px solid var(--line) }
+.metric strong { font-size:1.35rem; letter-spacing:-.04em }
+.metric span { display:block; font-size:.81rem; color:var(--muted) }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(255px,300px); gap:16px; align-items:start }
+.panel { background:white; border:1px solid var(--line); border-radius:11px; overflow:hidden }
+.panel-head,.export-body { padding:14px 17px }
+.week,.grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)) }
+.week { border-block:1px solid var(--line); background:#f7f9f5; color:var(--muted); font-size:.75rem; font-weight:650 }
+.week span { padding:6px 9px }
+.grid { background:var(--line); gap:1px }
+.day,.pad { background:white; min-height:75px }
+.pad,.day.rest { background:#f3f5f1 }
+.day { display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:3px; padding:6px 8px; border:none; border-radius:0; font-weight:400; min-width:0 }
+.day:hover:enabled { box-shadow:inset 0 0 0 2px #699780 }
+.day:focus-visible { outline-offset:-3px }
+.day.today .num { color:white; background:var(--green); border-radius:50%; padding:0 4px }
+.day-top { display:flex; justify-content:space-between; width:100%; align-items:center; font-size:.78rem; gap:2px }
+.num { font-weight:700; font-size:.94rem }
+.tag { display:inline-block; padding:1px 5px; background:#e9efea; color:#354e40; border-radius:4px; font-size:.73rem; font-weight:600; overflow-wrap:anywhere }
+.remote { background:#d8eee4; color:#175841 }
+.morning { background:#deecf8; color:#245677 }
+.afternoon { background:#ece5f8; color:#644484 }
+.absence { background:#f8dfda; color:#823a32 }
+.reduced,.holiday { background:#f9edce; color:#6b4c18 }
+.note { font-size:.72rem; color:var(--muted); overflow-wrap:anywhere }
+.side { display:grid; gap:12px }
+.export-body { display:grid; gap:10px }
+.export-body h3 { display:flex; align-items:center; gap:8px }
+.dot { width:9px; height:9px; border-radius:3px; background:#43846a }
+.dot.blue { background:#487894 }
+.range { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+label { display:grid; gap:4px; font-size:.85rem; font-weight:600 }
+textarea,input:not([type=checkbox]),select { width:100%; min-width:0; border:1px solid #bdcdc2; background:white; padding:7px; border-radius:5px }
+textarea { resize:vertical } input[type=date] { font-size:.81rem; padding:5px 2px; height:32px }
+button.download { width:100% }
+details { margin-top:10px }
+summary { cursor:pointer; font-weight:600 }
+details p,details li { margin-top:6px }
+.guidance { padding:13px 16px; font-size:.84rem }
+.guidance details { margin-top:5px }
+dialog { border:1px solid var(--line); color:var(--ink); border-radius:13px; padding:0; width:min(510px,96vw); max-height:90vh; box-shadow:0 16px 64px #162b2429 }
+dialog::backdrop { background:#10251f73 }
+.dialog-body { padding:22px; display:grid; gap:14px }
+.dialog-body h2 { font-size:1.45rem }
+.dialog-body fieldset { display:grid; gap:10px; margin:0; padding:11px; border:1px solid var(--line); border-radius:7px; min-width:0 }
+.dialog-body legend { font-weight:600; padding:0 4px }
+.dialog-body .check { display:flex; align-items:center; font-weight:400; gap:6px }
+.actions { justify-content:flex-end; flex-wrap:wrap; gap:7px }
+.actions .left { margin-right:auto }
+.error { color:#893c27; font-size:.88rem }
+[hidden],dialog:not([open]) { display:none!important }
+@media(max-width:950px) { .layout { grid-template-columns:minmax(0,1fr) 255px; gap:10px } .day { padding:5px 4px } }
+@media(max-width:760px) { .layout { grid-template-columns:1fr } .side { grid-template-columns:repeat(auto-fit,minmax(225px,1fr)) } .metrics { flex-wrap:wrap } .metric { min-width:45%; padding:8px 12px } .metric:nth-child(3){ border-left:none } .week span { padding:4px } .tag { padding:1px 2px } .bar { gap:6px } }
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><h1>Odoo Work Planner</h1><p id="profileLine" class="profile"></p></div></div><button id="settings">Impostazioni</button></div></header>
+<main>
+<p id="storageNotice" class="warning" role="alert" hidden></p>
+<div id="setupNotice" class="notice"><div class="row spread"><span><strong>Configura il tuo profilo</strong> per modificare le proposte e scaricare i CSV.</span><button id="start">Carica CSV Odoo</button></div></div>
+<div class="row spread"><div><h2 id="monthTitle"></h2><p class="small">Pianificazione mensile</p></div><nav class="month-nav" aria-label="Selezione mese"><button id="prev" aria-label="Mese precedente">‹</button><label class="picker" title="Scegli mese e anno"><span aria-hidden="true">▦</span><input type="month" id="monthPicker" aria-label="Scegli mese e anno" min="0001-01" max="9999-12"></label><button id="next" aria-label="Mese successivo">›</button></nav></div>
+<section class="metrics" aria-label="Riepilogo del mese">
+<div class="metric"><strong id="worked"></strong><span>Giornate lavorate</span></div>
+<div class="metric"><strong id="hours"></strong><span>Ore lavorate</span></div>
+<div class="metric"><strong id="absent"></strong><span>Ore di assenza</span></div>
+<div class="metric"><strong id="remote"></strong><span id="breakdown"></span></div>
+</section>
+<div class="layout"><section class="panel" aria-label="Calendario mensile"><div class="panel-head"><h3>Calendario</h3><p class="small">Le giornate sono proposte. Seleziona una data per modificarla.</p></div>
+<div class="week" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div><div id="grid" class="grid"></div></section>
+<aside class="side" aria-label="Esportazioni"><section class="panel export-body" id="tsCard"></section><section class="panel export-body" id="swCard"></section>
+<div class="panel guidance"><strong>Prima dell’importazione</strong><p>Controlla le sovrapposizioni in Odoo. Le righe omesse dal CSV restano nel gestionale.</p><details><summary>Record esistenti e correzioni</summary><p>Odoo aggiorna per External ID. Controlla i record manuali, di altri CSV, profili o collaudi con altri prefissi. Anche a parità di data possono crearsi duplicati.</p><p>Se azzeri le ore, passi in sede o cambi progetto/task, correggi o rimuovi il vecchio Timesheet o usa «Annulla giornata» per lo Smart Working in Odoo.</p></details></div>
+</aside></div>
+</main>
+<dialog id="settingsDialog"><form id="settingsForm" class="dialog-body">
+<h2>Impostazioni</h2><details id="configHelp"><summary>Come ottenere il CSV da Odoo</summary><p>In Timesheet seleziona una sola registrazione tua, scegli Azioni → Esporta e attiva l’esportazione compatibile con l’importazione. Scegli CSV con dipendente / External ID, progetto / External ID, task / External ID, descrizione e ore. Includi progetto e task per le etichette leggibili.</p></details>
+<label>CSV di una registrazione Timesheet<input id="csvInput" type="file" accept=".csv,text/csv"></label><p class="small" id="fileStatus" role="status"></p>
+<fieldset id="profileFields"><legend>Profilo ordinario</legend>
+<label>Progetto<textarea rows="1" id="projectLabel"></textarea></label><label>Task<textarea rows="1" id="taskLabel"></textarea></label><label>Descrizione Timesheet<textarea rows="1" id="description"></textarea></label>
+<div class="range"><label>Ore al giorno<input id="ordinary" type="number" step=".01" min=".01" max="24" required></label><label>Modalità ordinaria<select id="normalMode"></select></label></div>
+<label class="check"><input type="checkbox" id="swFromToday" checked>Smart Working: solo da oggi in avanti</label>
+<details id="idsDetails"><summary>Identificativi Odoo</summary><label>Dipendente · External ID<textarea rows="1" id="employee"></textarea></label><label>Progetto · External ID<textarea rows="1" id="project"></textarea></label><label>Task · External ID<textarea rows="1" id="task"></textarea></label></details></fieldset>
+<p id="configError" class="error" role="alert"></p>
+<div class="actions"><button type="button" class="left" id="erase">Azzera dati locali</button><button type="button" data-close>Annulla</button><button class="primary" id="saveProfile">Salva</button></div>
+</form></dialog>
+<dialog id="dayDialog"><form id="dayForm" class="dialog-body"><h2 id="dayTitle"></h2><p class="small" id="dayInfo"></p>
+<label>Ore lavorate<input id="dayHours" type="number" min="0" max="24" step=".01" required></label><label>Modalità di lavoro<select id="dayMode"></select></label>
+<p class="warning" id="dayWarning" hidden></p><fieldset><legend>Esclusioni per questa data</legend><label class="check"><input type="checkbox" id="skipTs">Escludi dal Timesheet</label><label class="check"><input type="checkbox" id="skipSw">Escludi dallo Smart Working</label></fieldset>
+<div class="actions"><button id="restore" type="button" class="left">Ripristina proposta</button><button type="button" data-close>Annulla</button><button class="primary">Salva</button></div></form></dialog>
+<dialog id="exportDialog"><div class="dialog-body"><h2 id="exportTitle"></h2><p id="exportInfo"></p><p>Confermi la correttezza dei dati e di aver escluso le sovrapposizioni con record già presenti in Odoo?</p><p id="accountNote">Importa con il tuo account Odoo, corrispondente al dipendente configurato. Dipendente e reparto SW dipendono dall’account.</p><p class="small">Verifica Encoding UTF-8 e mapping, poi esegui TEST prima di IMPORT. I CSV contengono riferimenti personali. Conservali localmente e importali direttamente in Odoo. Evita condivisioni e aperture nei fogli di calcolo, che possono interpretare il testo come formule.</p><div class="actions"><button data-close>Annulla</button><button id="confirmExport" class="primary">Conferma e scarica</button></div></div></dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const modes = ['In sede','SW','SW ½ mattina','SW ½ pomeriggio'];
+const modeStyles = ['','remote','morning','afternoon'];
+const monthFormat = new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric',timeZone:'UTC'});
+const dayFormat = new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const numberFormat = new Intl.NumberFormat('it-IT',{maximumFractionDigits:2});
+const fmt = n => numberFormat.format(n);
+const pad = n => String(n).padStart(2,'0');
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+function today() {
+  const d = new Date();
+  return String(d.getFullYear()).padStart(4,'0')+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+}
+function utcDate(year,month,day) {
+  const d = new Date(0);
+  d.setUTCFullYear(year,month-1,day);
+  return d;
+}
+function iso(d) { return d.toISOString().slice(0,10); }
+function validDate(key) {
+  if (typeof key !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(key) || key.startsWith('0000')) return false;
+  return iso(utcDate(...key.split('-').map(Number))) === key;
+}
+function holidays(year) {
+  const days = new Map(Object.entries({'01-01':'Capodanno','01-06':'Epifania','04-25':'Liberazione','05-01':'Festa del lavoro','06-02':'Festa della Repubblica','08-15':'Ferragosto','11-01':'Ognissanti','12-08':'Immacolata','12-25':'Natale','12-26':'Santo Stefano'}));
+  if (year >= 2026) days.set('10-04','San Francesco');
+  // Computo gregoriano di Meeus/Jones/Butcher.
+  const floor = Math.floor, a = year%19, b = floor(year/100), c = year%100;
+  const h = (19*a+b-floor(b/4)-floor((b-floor((b+8)/25)+1)/3)+15)%30;
+  const l = (32+2*(b%4)+2*floor(c/4)-h-c%4)%7;
+  const base = h+l-7*floor((a+11*h+22*l)/451)+114;
+  const month = floor(base/31), day = base%31+1;
+  days.set(iso(utcDate(year,month,day)).slice(5),'Pasqua');
+  days.set(iso(utcDate(year,month,day+1)).slice(5),'Pasquetta');
+  return days;
+}
+const preview = {ordinary:8,mode:modes[0]};
+let state = {profile:null,changes:{}};
+let month = today().slice(0,7), days = [], ranges = {};
+function baseDay(key,festivi,profile) {
+  const date = utcDate(...key.split('-').map(Number));
+  const holiday = festivi.get(key.slice(5)) || '';
+  const weekend = [0,6].includes(date.getUTCDay());
+  const normal = !weekend && !holiday;
+  return {key,date,holiday,weekend,normal,hours:normal ? profile.ordinary : 0,mode:profile.mode,skipTs:false,skipSw:false};
+}
+function monthDays() {
+  const [year,m] = month.split('-').map(Number);
+  const festivi = holidays(year), profile = state.profile || preview;
+  const count = utcDate(year,m+1,0).getUTCDate();
+  return Array.from({length:count},(_,i) => {
+    const key = month+'-'+pad(i+1);
+    return {...baseDay(key,festivi,profile),...state.changes[key]};
+  });
+}
+function element(tag,cls,value) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (value !== undefined) el.textContent = value;
+  return el;
+}
+function renderCalendar() {
+  const profile = state.profile || preview;
+  $('profileLine').textContent = state.profile ? [profile.projectLabel || 'Progetto configurato',profile.taskLabel || 'Task configurato',fmt(profile.ordinary)+' h/giorno',profile.mode].join(' · ') : 'Profilo da configurare';
+  $('setupNotice').hidden = !!state.profile;
+  $('monthTitle').textContent = cap(monthFormat.format(days[0].date));
+  $('monthPicker').value = month;
+  $('prev').disabled = month === '0001-01';
+  $('next').disabled = month === '9999-12';
+  const worked = days.filter(d => d.hours > 0);
+  $('worked').textContent = worked.length;
+  $('hours').textContent = fmt(worked.reduce((n,d) => n+d.hours,0))+' h';
+  $('absent').textContent = fmt(days.reduce((n,d) => n+(d.normal ? Math.max(0,profile.ordinary-d.hours) : 0),0))+' h';
+  const counts = modes.slice(1).map(mode => worked.filter(d => d.mode === mode).length);
+  $('remote').textContent = counts.reduce((a,b) => a+b,0)+' SW';
+  $('breakdown').textContent = counts[0]+' interi · '+counts[1]+' matt. · '+counts[2]+' pom.';
+  const grid = $('grid');
+  grid.replaceChildren();
+  const leading = (days[0].date.getUTCDay()+6)%7;
+  function blank() { grid.append(element('div','pad')); }
+  for (let i=0;i<leading;i++) blank();
+  for (const d of days) {
+    const button = element('button','day'+(d.normal ? '' : ' rest')+(d.key===today() ? ' today' : ''));
+    const top = element('span','day-top');
+    top.append(element('span','num',d.date.getUTCDate()),element('span','',d.hours>0 ? fmt(d.hours)+' h' : ''));
+    button.append(top);
+    if (d.holiday) button.append(element('span','tag holiday',d.holiday));
+    else if (d.weekend) button.append(element('span','note','Weekend'));
+    if (d.hours>0) button.append(element('span','tag '+modeStyles[modes.indexOf(d.mode)],d.mode));
+    if (d.normal && d.hours<profile.ordinary) button.append(element('span','tag '+(d.hours ? 'reduced' : 'absence'),d.hours ? 'Permesso' : 'Assenza'));
+    if (d.skipTs || d.skipSw) button.append(element('span','note','Escl. '+[d.skipTs && 'TS',d.skipSw && 'SW'].filter(Boolean).join(' / ')));
+    button.setAttribute('aria-label',dayFormat.format(d.date)+', '+button.innerText.replace(/\n/g,' '));
+    button.onclick = () => state.profile ? openDay(d) : openSettings();
+    grid.append(button);
+  }
+  while (grid.children.length%7) blank();
+}
+const storeKey = 'odoo-work-planner.v1';
+let savedSnapshot = null, damaged = false;
+function storageMessage(message) {
+  $('storageNotice').textContent = message;
+  $('storageNotice').hidden = !message;
+}
+function validHours(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value>=0 && value<=24 &&
+    Math.round(value*100)/100 === value;
+}
+const relationFields = ['employee','project','task'];
+const textFields = [...relationFields,'description','projectLabel','taskLabel'];
+function validProfile(p) {
+  return p && textFields.every(k => typeof p[k]==='string') && relationFields.every(k => p[k].trim()) &&
+    validHours(p.ordinary) && p.ordinary>0 && modes.includes(p.mode);
+}
+function validChange(v) {
+  return v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k,value]) => {
+    if (k==='hours') return validHours(value);
+    if (k==='mode') return modes.includes(value);
+    return ['skipTs','skipSw'].includes(k) && typeof value==='boolean';
+  });
+}
+function loadState() {
+  try {
+    savedSnapshot = localStorage.getItem(storeKey);
+    if (savedSnapshot === null) {
+      // Una lettura può riuscire anche se la scrittura è vietata.
+      const probe = storeKey+'.probe';
+      localStorage.setItem(probe,'1');
+      localStorage.removeItem(probe);
+      return;
+    }
+  } catch {
+    storageMessage('Archivio locale non disponibile. Le modifiche potrebbero durare solo fino alla chiusura della pagina.');
+    return;
+  }
+  try {
+    const stored = JSON.parse(savedSnapshot);
+    if (!validProfile(stored.profile) || !stored.changes || typeof stored.changes!=='object' ||
+        Array.isArray(stored.changes) || !Object.entries(stored.changes).every(([key,v]) => validDate(key) && validChange(v))) throw Error();
+    state = stored;
+  } catch {
+    damaged = true;
+    storageMessage('I dati locali non sono leggibili. Per ricominciare usa «Azzera dati locali» nelle impostazioni.');
+  }
+}
+function persist(nextState,erase=false) {
+  if (damaged && !erase) return false;
+  try {
+    if (localStorage.getItem(storeKey)!==savedSnapshot) {
+      storageMessage('L’archivio è cambiato in un’altra finestra. Riapri la pagina per usare i dati aggiornati. Questa modifica non è stata applicata.');
+      return false;
+    }
+    const value = erase ? null : JSON.stringify(nextState);
+    if (erase) localStorage.removeItem(storeKey);
+    else localStorage.setItem(storeKey,value);
+    savedSnapshot = value;
+    damaged = false;
+    storageMessage('');
+  } catch {
+    storageMessage(erase ? 'Azzeramento dell’archivio locale non riuscito. Controlla le autorizzazioni del browser.' :
+      'Salvataggio locale non riuscito. Le modifiche sono disponibili soltanto in questa pagina.');
+    if (erase) return false;
+  }
+  state = nextState;
+  return true;
+}
+function parseCsv(source) {
+  const input = source.replace(/^\uFEFF/,'');
+  const rows = [];
+  let row = [], field = '', quoted = false, closed = false, started = false;
+  function endRow() {
+    if (started || row.length || field.length) rows.push([...row,field]);
+    row = []; field = ''; closed = false; started = false;
+  }
+  for (let i=0;i<input.length;i++) {
+    const ch = input[i];
+    if (quoted) {
+      if (ch!=='"') field+=ch;
+      else if (input[i+1]==='"') { field+='"'; i++; }
+      else { quoted=false; closed=true; }
+    } else if (ch===',') {
+      row.push(field); field=''; closed=false; started=true;
+    } else if (ch==='\n' || ch==='\r') {
+      if (ch==='\r' && input[i+1]==='\n') i++;
+      endRow();
+    } else if (ch==='"' && !field && !closed) {
+      quoted=true; started=true;
+    } else {
+      if (ch==='"' || closed) throw Error('Virgolette non valide nel CSV. Esporta nuovamente la registrazione.');
+      field+=ch;
+    }
+  }
+  if (quoted) throw Error('Campo tra virgolette incompleto nel CSV.');
+  endRow();
+  return rows;
+}
+function importProfile(text) {
+  const rows = parseCsv(text);
+  if (rows.length!==2) throw Error('Esporta e carica una sola registrazione Timesheet con la sua intestazione.');
+  const [header,row] = rows;
+  if (new Set(header).size!==header.length || row.length!==header.length) throw Error('Colonne del CSV incoerenti. Controlla intestazione e separatore virgola.');
+  const get = name => row[header.indexOf(name)] ?? '';
+  const employee=get('employee_id/id'), project=get('project_id/id'), task=get('task_id/id');
+  if (![employee,project,task].every(id => id.trim())) throw Error('Servono gli External ID di dipendente, progetto e task. Includi i tre campi relazionali indicati nelle istruzioni.');
+  const rawHours = get('unit_amount').trim().replace(',','.');
+  const parsed = /^\d+(\.\d+)?$/.test(rawHours) ? Number(rawHours) : NaN;
+  const usable = validHours(parsed) && parsed>0;
+  return {profile:{employee,project,task,description:get('name') || '/',projectLabel:get('project_id'),taskLabel:get('task_id'),
+    ordinary:usable ? parsed : 8,mode:state.profile?.mode || modes[0]},fallback:!usable};
+}
+let draft = null, fileVersion = 0;
+function fillProfile(p) {
+  draft = p;
+  for (const k of textFields) $(k).value = p?.[k] ?? '';
+  $('ordinary').value = p?.ordinary ?? 8;
+  $('normalMode').value = p?.mode ?? modes[0];
+  $('profileFields').disabled = !p;
+  $('saveProfile').disabled = !p || damaged;
+}
+function openSettings() {
+  fileVersion++;
+  $('csvInput').value = '';
+  $('configHelp').open = !state.profile;
+  $('idsDetails').open = false;
+  $('swFromToday').checked = swFromToday();
+  $('configError').textContent = '';
+  $('fileStatus').textContent = 'Il file viene letto su questo dispositivo.';
+  fillProfile(state.profile);
+  $('settingsDialog').showModal();
+}
+$('settings').onclick = $('start').onclick = openSettings;
+$('csvInput').onchange = async () => {
+  const file = $('csvInput').files[0];
+  if (!file) return;
+  const version = ++fileVersion;
+  fillProfile(null);
+  $('fileStatus').textContent = 'Lettura del CSV…';
+  $('configError').textContent = '';
+  try {
+    const result = importProfile(await file.text());
+    if (version!==fileVersion) return;
+    fillProfile(result.profile);
+    $('fileStatus').textContent = result.fallback ? 'Ore ordinarie non ricavabili. Verifica la proposta di 8 ore prima di salvare.' : 'Una registrazione letta. Verifica il profilo e salva.';
+  } catch (e) {
+    if (version!==fileVersion) return;
+    $('fileStatus').textContent = '';
+    $('configError').textContent = e.message || 'Impossibile leggere il CSV.';
+  }
+};
+$('settingsForm').onsubmit = event => {
+  event.preventDefault();
+  if (!draft || damaged) return;
+  const p = {ordinary:$('ordinary').valueAsNumber,mode:$('normalMode').value,swFromToday:$('swFromToday').checked};
+  for (const k of textFields) {
+    // Conserva anche CRLF originali quando il campo non è stato modificato.
+    p[k] = $(k).value===draft[k].replace(/\r\n?/g,'\n') ? draft[k] : $(k).value;
+  }
+  p.description ||= '/';
+  if (!validProfile(p)) {
+    $('idsDetails').open = true;
+    $('configError').textContent = 'Verifica i tre identificativi e le ore ordinarie (oltre zero, massimo 24 e due decimali).';
+    return;
+  }
+  const changed = state.profile && relationFields.some(k => p[k]!==state.profile[k]);
+  if (changed && !confirm('Sostituire il dipendente, il progetto o il task? Confermando azzeri tutte le variazioni di tutti i mesi del profilo precedente. Controlla in Odoo i record già importati.')) return;
+  const swLimitChanged = p.swFromToday !== swFromToday();
+  if (persist({profile:p,changes:changed ? {} : state.changes})) {
+    if (swLimitChanged) resetRange('sw');
+    $('settingsDialog').close();
+    refresh();
+  } else $('configError').textContent = $('storageNotice').textContent;
+};
+$('erase').onclick = () => {
+  if (confirm('Eliminare da questo browser il profilo e tutte le variazioni di Odoo Work Planner per ogni mese?') &&
+      persist({profile:null,changes:{}},true)) {
+    resetRange('sw');
+    $('settingsDialog').close(); refresh();
+  } else $('configError').textContent = $('storageNotice').textContent;
+};
+for (const el of document.querySelectorAll('[data-close]')) el.onclick = () => el.closest('dialog').close();
+for (const id of ['normalMode','dayMode']) for (const mode of modes) $(id).add(new Option(mode,mode));
+let editingDay;
+function openDay(d) {
+  editingDay = d;
+  $('dayTitle').textContent = cap(dayFormat.format(d.date));
+  $('dayInfo').textContent = d.normal ? 'Proposta ordinaria di '+fmt(state.profile.ordinary)+' ore.' :
+    (d.holiday || 'Weekend')+' · Inserisci le ore solo se hai lavorato.';
+  $('dayHours').value = d.hours;
+  $('dayMode').value = d.mode;
+  $('skipTs').checked = d.skipTs; $('skipSw').checked = d.skipSw;
+  dayWarning();
+  $('dayDialog').showModal();
+}
+function dayWarning() {
+  const h = $('dayHours').valueAsNumber, mode = $('dayMode').value;
+  let message = '';
+  if (h===0) message = 'Con zero ore questa data è esclusa da entrambi i CSV.';
+  else if (mode!==modes[0] && h<state.profile.ordinary) message = 'Le ore sono ridotte. Verifica che la durata SW selezionata corrisponda alla fascia effettiva.';
+  $('dayWarning').textContent = message;
+  $('dayWarning').hidden = !message;
+}
+$('dayHours').oninput = $('dayMode').onchange = dayWarning;
+function saveDay(override) {
+  const changes = {...state.changes};
+  if (Object.keys(override).length) changes[editingDay.key] = override;
+  else delete changes[editingDay.key];
+  persist({...state,changes});
+  $('dayDialog').close(); refresh();
+}
+$('restore').onclick = () => saveDay({});
+$('dayForm').onsubmit = event => {
+  event.preventDefault();
+  const values = {hours:$('dayHours').valueAsNumber,mode:$('dayMode').value,skipTs:$('skipTs').checked,skipSw:$('skipSw').checked};
+  if (!validHours(values.hours) || !modes.includes(values.mode)) return;
+  const d = editingDay;
+  const base = baseDay(d.key,holidays(d.date.getUTCFullYear()),state.profile);
+  saveDay(Object.fromEntries(Object.entries(values).filter(([k,v]) => v!==base[k])));
+};
+const exportsInfo = {
+  ts:{title:'Timesheet',subtitle:'Consuntivo fino a oggi',filename:'Timesheet',header:['id','date','name','unit_amount','employee_id/id','project_id/id','task_id/id']},
+  sw:{title:'Smart Working',subtitle:'Pianificazione anche futura',filename:'Smart_Working',header:['id','Giorno','Durata']}
+};
+function initCard(kind) {
+  const info = exportsInfo[kind], box = $(kind+'Card');
+  const heading = element('h3');
+  heading.append(element('span','dot'+(kind==='sw' ? ' blue' : '')),document.createTextNode(info.title));
+  const top = element('div');
+  top.append(heading,element('p','small',info.subtitle));
+  const period = element('div','range');
+  for (const [field,label] of [['from','Dal'],['to','Al']]) {
+    const wrapper = element('label','',label), input = element('input');
+    input.type='date'; input.id=kind+field;
+    input.setAttribute('aria-label',info.title+' · '+label);
+    input.oninput = () => { ranges[kind][field]=input.value; renderCard(kind); };
+    wrapper.append(input); period.append(wrapper);
+  }
+  const summary = element('p','small'), button = element('button','download'+(kind==='ts' ? ' primary' : ''),'Scarica CSV '+info.title);
+  summary.id=kind+'Info'; summary.setAttribute('aria-live','polite');
+  button.id=kind+'Download'; button.onclick=() => requestExport(kind);
+  box.append(top,period,summary,button);
+}
+function swFromToday() {
+  return state.profile?.swFromToday !== false;
+}
+function bounds(kind) {
+  const start=days[0].key, last=days.at(-1).key, now=today();
+  const first=kind==='sw' && swFromToday() && start<now ? now : start;
+  const end=kind==='ts' && now<last ? now : last;
+  return {first,end};
+}
+function resetRange(kind) {
+  const {first,end} = bounds(kind);
+  ranges[kind]={from:end<first ? '' : first,to:end<first ? '' : end};
+}
+function selection(kind) {
+  const {first,end}=bounds(kind), {from,to}=ranges[kind];
+  if (end<first) return {rows:[],message:kind==='sw' ? 'Mese passato. Lo Smart Working è esportabile solo da oggi in avanti.' : 'Mese futuro. Nessuna ora consuntivabile.'};
+  if (kind==='sw' && swFromToday() && validDate(from) && from<first)
+    return {rows:[],message:'Scegli un intervallo nel mese da oggi in avanti.'};
+  if (!validDate(from) || !validDate(to) || from<first || to>end || from>to)
+    return {rows:[],message:'Verifica l’intervallo nel mese'+(kind==='ts' ? ', fino a oggi.' : '.')};
+  if (!state.profile) return {rows:[],message:'Configura il profilo per esportare.'};
+  const rows=days.filter(d => d.key>=from && d.key<=to && d.hours>0 &&
+    (kind==='ts' ? !d.skipTs : !d.skipSw && d.mode!==modes[0]));
+  const hours=rows.reduce((n,d) => n+(kind==='ts' ? d.hours : state.profile.ordinary*(d.mode===modes[1] ? 1 : .5)),0);
+  const message=rows.length+' '+(rows.length===1 ? 'riga' : 'righe')+' · '+fmt(hours)+' h'+(kind==='sw' ? ' equivalenti (fasce SW)' : ' incluse');
+  return {rows,message};
+}
+function renderCard(kind) {
+  const {first,end} = bounds(kind);
+  for (const field of ['from','to']) {
+    const el = $(kind+field);
+    el.min=first; el.max=end; el.disabled=end<first; el.value=el.disabled ? '' : ranges[kind][field];
+  }
+  const result=selection(kind);
+  $(kind+'Info').textContent=result.message;
+  $(kind+'Download').disabled=!result.rows.length;
+}
+function refresh(newMonth=false) {
+  days=monthDays();
+  if (newMonth) Object.keys(exportsInfo).forEach(resetRange);
+  renderCalendar();
+  for (const kind of Object.keys(exportsInfo)) renderCard(kind);
+}
+function selectMonth(value) {
+  if (!validDate(value+'-01')) { $('monthPicker').value=month; return; }
+  month=value; refresh(true);
+}
+function shiftMonth(delta) {
+  const [y,m] = month.split('-').map(Number);
+  selectMonth(iso(utcDate(y,m+delta,1)).slice(0,7));
+}
+$('monthPicker').onchange = () => selectMonth($('monthPicker').value);
+$('prev').onclick = () => shiftMonth(-1);
+$('next').onclick = () => shiftMonth(1);
+function idPart(value,model) {
+  const match = new RegExp('^__export__\\.'+model+'_(\\d+)_([A-Za-z0-9_]+)$').exec(value);
+  if (match && match[0]===value) return match[1];
+  return 'x'+Array.from(new TextEncoder().encode(value),byte => byte.toString(16).padStart(2,'0')).join('');
+}
+function csvCell(value) {
+  const text=String(value);
+  return /[",\r\n]/.test(text) ? '"'+text.replaceAll('"','""')+'"' : text;
+}
+function makeCsv(kind,rows,p) {
+  const employee=idPart(p.employee,'hr_employee');
+  const prefix=kind==='sw' ? 'owp_sw_'+employee : ['owp_ts',employee,idPart(p.project,'project_project'),idPart(p.task,'project_task')].join('_');
+  const ids=new Set(), output=[exportsInfo[kind].header];
+  for (const d of rows) {
+    const id=prefix+'_'+d.key.replaceAll('-','');
+    if (!validDate(d.key) || !validHours(d.hours) || !d.hours || ids.has(id) || relationFields.some(k=>p[k]===id))
+      throw Error('Righe o identificativi incoerenti. Controlla il profilo e le date.');
+    ids.add(id);
+    output.push(kind==='ts' ? [id,d.key,p.description,d.hours,p.employee,p.project,p.task] : [id,d.key,d.mode]);
+  }
+  return '\uFEFF'+output.map(row => row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
+let pendingExport;
+function requestExport(kind) {
+  const result=selection(kind);
+  if (!result.rows.length) { renderCard(kind); return; }
+  pendingExport=kind;
+  $('exportTitle').textContent='Esporta '+exportsInfo[kind].title;
+  $('exportInfo').textContent=$('monthTitle').textContent+' · '+result.message;
+  $('exportDialog').showModal();
+}
+$('confirmExport').onclick = () => {
+  const kind=pendingExport, {rows}=selection(kind);
+  $('exportDialog').close();
+  if (!rows.length) { renderCard(kind); return; }
+  try {
+    const csv=makeCsv(kind,rows,state.profile);
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const a=element('a');
+    a.href=url; a.download=exportsInfo[kind].filename+'_'+month+'.csv';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  } catch (e) { $(kind+'Info').textContent=e.message; }
+};
+loadState();
+for (const kind of Object.keys(exportsInfo)) initCard(kind);
+refresh(true);
+window.addEventListener('focus',() => {
+  for (const kind of Object.keys(exportsInfo)) renderCard(kind);
+});
+
+</script>
+</body>
+</html>
+
